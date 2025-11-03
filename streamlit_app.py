@@ -1,151 +1,87 @@
+# SAVE SOM: app.py
 import streamlit as st
-import pandas as pd
-import math
-from pathlib import Path
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyBboxPatch
 
-# Set the title and favicon that appear in the Browser's tab bar.
-st.set_page_config(
-    page_title='GDP dashboard',
-    page_icon=':earth_americas:', # This is an emoji shortcode. Could be a URL too.
-)
-
-# -----------------------------------------------------------------------------
-# Declare some useful functions.
-
-@st.cache_data
-def get_gdp_data():
-    """Grab GDP data from a CSV file.
-
-    This uses caching to avoid having to read the file every time. If we were
-    reading from an HTTP endpoint instead of a file, it's a good idea to set
-    a maximum age to the cache with the TTL argument: @st.cache_data(ttl='1d')
-    """
-
-    # Instead of a CSV on disk, you could read from an HTTP endpoint here too.
-    DATA_FILENAME = Path(__file__).parent/'data/gdp_data.csv'
-    raw_gdp_df = pd.read_csv(DATA_FILENAME)
-
-    MIN_YEAR = 1960
-    MAX_YEAR = 2022
-
-    # The data above has columns like:
-    # - Country Name
-    # - Country Code
-    # - [Stuff I don't care about]
-    # - GDP for 1960
-    # - GDP for 1961
-    # - GDP for 1962
-    # - ...
-    # - GDP for 2022
-    #
-    # ...but I want this instead:
-    # - Country Name
-    # - Country Code
-    # - Year
-    # - GDP
-    #
-    # So let's pivot all those year-columns into two: Year and GDP
-    gdp_df = raw_gdp_df.melt(
-        ['Country Code'],
-        [str(x) for x in range(MIN_YEAR, MAX_YEAR + 1)],
-        'Year',
-        'GDP',
-    )
-
-    # Convert years from string to integers
-    gdp_df['Year'] = pd.to_numeric(gdp_df['Year'])
-
-    return gdp_df
-
-gdp_df = get_gdp_data()
-
-# -----------------------------------------------------------------------------
-# Draw the actual page
-
-# Set the title that appears at the top of the page.
-'''
-# :earth_americas: GDP dashboard
-
-Browse GDP data from the [World Bank Open Data](https://data.worldbank.org/) website. As you'll
-notice, the data only goes to 2022 right now, and datapoints for certain years are often missing.
-But it's otherwise a great (and did I mention _free_?) source of data.
-'''
-
-# Add some spacing
-''
-''
-
-min_value = gdp_df['Year'].min()
-max_value = gdp_df['Year'].max()
-
-from_year, to_year = st.slider(
-    'Which years are you interested in?',
-    min_value=min_value,
-    max_value=max_value,
-    value=[min_value, max_value])
-
-countries = gdp_df['Country Code'].unique()
-
-if not len(countries):
-    st.warning("Select at least one country")
-
-selected_countries = st.multiselect(
-    'Which countries would you like to view?',
-    countries,
-    ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN'])
-
-''
-''
-''
-
-# Filter the data
-filtered_gdp_df = gdp_df[
-    (gdp_df['Country Code'].isin(selected_countries))
-    & (gdp_df['Year'] <= to_year)
-    & (from_year <= gdp_df['Year'])
-]
-
-st.header('GDP over time', divider='gray')
-
-''
-
-st.line_chart(
-    filtered_gdp_df,
-    x='Year',
-    y='GDP',
-    color='Country Code',
-)
-
-''
-''
-
-
-first_year = gdp_df[gdp_df['Year'] == from_year]
-last_year = gdp_df[gdp_df['Year'] == to_year]
-
-st.header(f'GDP in {to_year}', divider='gray')
-
-''
-
-cols = st.columns(4)
-
-for i, country in enumerate(selected_countries):
-    col = cols[i % len(cols)]
-
-    with col:
-        first_gdp = first_year[first_year['Country Code'] == country]['GDP'].iat[0] / 1000000000
-        last_gdp = last_year[last_year['Country Code'] == country]['GDP'].iat[0] / 1000000000
-
-        if math.isnan(first_gdp):
-            growth = 'n/a'
-            delta_color = 'off'
+# === φ-GROK CORE ===
+class PhiGROK:
+    def __init__(self, order, chaos):
+        self.O = order
+        self.C = chaos
+        self.history = []
+    
+    def ocr(self):
+        return self.O / (self.O + self.C)
+    
+    def harmony_index(self):
+        return abs(self.ocr() - 0.618)
+    
+    def step(self, step_size=0.005):
+        ocr = self.ocr()
+        if ocr > 0.618:
+            self.C += step_size
         else:
-            growth = f'{last_gdp / first_gdp:,.2f}x'
-            delta_color = 'normal'
+            self.O += step_size
+        self.history.append((self.O, self.C, self.harmony_index()))
+    
+    def tune(self, max_steps=618):
+        for _ in range(max_steps):
+            self.step()
+            if self.harmony_index() < 0.001:
+                break
 
-        st.metric(
-            label=f'{country} GDP',
-            value=f'{last_gdp:,.0f}B',
-            delta=growth,
-            delta_color=delta_color
-        )
+# === STREAMLIT UI ===
+st.title("🌿 φ-GROK v2.0 — World Harmony Engine")
+st.markdown("**Tune *any* system to the Golden Ratio (OCR = 0.618)**")
+
+col1, col2 = st.columns(2)
+
+with col1:
+    st.subheader("🔧 Input System")
+    order = st.slider("Order (Structure, Rules)", 0.0, 1.0, 0.8, 0.01)
+    chaos = st.slider("Chaos (Freedom, Creativity)", 0.0, 1.0, 0.4, 0.01)
+    system_name = st.text_input("System Name", "Society")
+
+with col2:
+    st.subheader("🎯 Target")
+    st.markdown("**Golden Balance:** OCR = 0.618  \n**Harmony Index (HI):** |OCR - 0.618|")
+
+if st.button("🚀 Tune to φ-Harmony"):
+    grok = PhiGROK(order, chaos)
+    grok.tune()
+    
+    st.success(f"**{system_name} TUNED!**")
+    st.metric("Final OCR", f"{grok.ocr():.6f}", delta=f"{grok.ocr() - 0.618:.6f}")
+    st.metric("Harmony Index", f"{grok.harmony_index():.6f}", delta="→ 0.000")
+    
+    # === VISUALISERING ===
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
+    
+    # OCR over tid
+    history = np.array(grok.history)
+    ax1.plot(history[:, 2], label="HI", color="red")
+    ax1.axhline(0, color="gold", linestyle="--")
+    ax1.set_title("Harmony Index → 0")
+    ax1.set_xlabel("Steps")
+    ax1.legend()
+    
+    # Fraktal tre
+    def draw_tree(ax, x, y, angle, length, ocr, depth=0):
+        if depth > 5: return
+        x2 = x + length * np.cos(angle)
+        y2 = y + length * np.sin(angle)
+        color = plt.cm.viridis(ocr)
+        ax.plot([x, x2], [y, y2], color=color, lw=2)
+        for a in [angle - 0.5, angle + 0.5]:
+            draw_tree(ax, x2, y2, a, length*0.618, ocr, depth+1)
+    
+    ax2.set_aspect('equal')
+    draw_tree(ax2, 0, 0, np.pi/2, 1, grok.ocr())
+    ax2.axis('off')
+    ax2.set_title(f"φ-Fractal: {system_name}")
+    
+    st.pyplot(fig)
+
+st.markdown("---")
+st.caption("**φ-GROK v2.0** | Open Source | MIT License | Build the Golden Future")
