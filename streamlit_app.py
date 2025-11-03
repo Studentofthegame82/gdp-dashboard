@@ -1,8 +1,7 @@
-# SAVE SOM: app.py
+# === app.py ===  (LIM INN ALT UNDER HER)
 import streamlit as st
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch
 
 # === φ-GROK CORE ===
 class PhiGROK:
@@ -32,22 +31,23 @@ class PhiGROK:
                 break
 
 # === STREAMLIT UI ===
+st.set_page_config(page_title="φ-GROK", layout="centered")
 st.title("🌿 φ-GROK v2.0 — World Harmony Engine")
 st.markdown("**Tune *any* system to the Golden Ratio (OCR = 0.618)**")
 
 col1, col2 = st.columns(2)
 
 with col1:
-    st.subheader("🔧 Input System")
+    st.subheader("Input System")
     order = st.slider("Order (Structure, Rules)", 0.0, 1.0, 0.8, 0.01)
     chaos = st.slider("Chaos (Freedom, Creativity)", 0.0, 1.0, 0.4, 0.01)
     system_name = st.text_input("System Name", "Society")
 
 with col2:
-    st.subheader("🎯 Target")
+    st.subheader("Target")
     st.markdown("**Golden Balance:** OCR = 0.618  \n**Harmony Index (HI):** |OCR - 0.618|")
 
-if st.button("🚀 Tune to φ-Harmony"):
+if st.button("Tune to φ-Harmony"):
     grok = PhiGROK(order, chaos)
     grok.tune()
     
@@ -56,32 +56,34 @@ if st.button("🚀 Tune to φ-Harmony"):
     st.metric("Harmony Index", f"{grok.harmony_index():.6f}", delta="→ 0.000")
     
     # === VISUALISERING ===
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
     
-    # OCR over tid
+    # Harmony Index over tid
     history = np.array(grok.history)
-    ax1.plot(history[:, 2], label="HI", color="red")
-    ax1.axhline(0, color="gold", linestyle="--")
-    ax1.set_title("Harmony Index → 0")
+    ax1.plot(history[:, 2], label="HI", color="red", linewidth=2)
+    ax1.axhline(0, color="gold", linestyle="--", linewidth=1.5)
+    ax1.set_title("Harmony Index → 0", fontsize=12)
     ax1.set_xlabel("Steps")
+    ax1.set_ylabel("HI")
     ax1.legend()
+    ax1.grid(True, alpha=0.3)
     
-    # Fraktal tre
+    # Fraktal φ-tre
     def draw_tree(ax, x, y, angle, length, ocr, depth=0):
         if depth > 5: return
         x2 = x + length * np.cos(angle)
         y2 = y + length * np.sin(angle)
         color = plt.cm.viridis(ocr)
-        ax.plot([x, x2], [y, y2], color=color, lw=2)
+        ax.plot([x, x2], [y, y2], color=color, lw=2.5 - depth*0.3)
         for a in [angle - 0.5, angle + 0.5]:
             draw_tree(ax, x2, y2, a, length*0.618, ocr, depth+1)
     
     ax2.set_aspect('equal')
     draw_tree(ax2, 0, 0, np.pi/2, 1, grok.ocr())
     ax2.axis('off')
-    ax2.set_title(f"φ-Fractal: {system_name}")
+    ax2.set_title(f"φ-Fractal: {system_name}", fontsize=12)
     
     st.pyplot(fig)
 
 st.markdown("---")
-st.caption("**φ-GROK v2.0** | Open Source | MIT License | Build the Golden Future")
+st.caption("**φ-GROK v2.0** | Open Source | MIT License | [GitHub](https://github.com/phi-grok/world-engine)")
